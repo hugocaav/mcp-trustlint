@@ -9,6 +9,7 @@ description = "CLI for enumerating MCP server capabilities."
 requires-python = ">=3.11"
 dependencies = [
     "mcp>=1.12.4",
+    "openai>=2.44.0",
     "typer>=0.16.0",
 ]
 

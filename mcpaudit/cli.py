@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 from typing import Annotated
 
 import typer
@@ -64,8 +65,38 @@ def scan(
             )
         ),
     ],
+    llm: Annotated[
+        bool,
+        typer.Option(
+            "--llm",
+            help="Run the opt-in OpenAI LLM classifier in addition to heuristics.",
+        ),
+    ] = False,
+    llm_debug: Annotated[
+        bool,
+        typer.Option(
+            "--llm-debug",
+            help="Print OpenAI LLM classifier request/response diagnostics.",
+        ),
+    ] = False,
 ) -> None:
     """Connect to an MCP server and run security checks."""
+    if llm_debug and not llm:
+        typer.secho(
+            "Error: --llm-debug requires --llm.",
+            fg=typer.colors.RED,
+            err=True,
+        )
+        raise typer.Exit(code=1)
+
+    if llm and not os.getenv("OPENAI_API_KEY"):
+        typer.secho(
+            "Error: --llm requires OPENAI_API_KEY to be set in the environment.",
+            fg=typer.colors.RED,
+            err=True,
+        )
+        raise typer.Exit(code=1)
+
     try:
         tools = asyncio.run(enumerate_tools(target))
     except (McpConnectionError, ValueError) as exc:
@@ -75,13 +106,24 @@ def scan(
         typer.secho(f"Connection failed: {exc}", fg=typer.colors.RED, err=True)
         raise typer.Exit(code=1) from exc
 
-    findings = _run_checks(tools)
+    findings = _run_checks(tools, include_llm=llm, llm_debug=llm_debug)
     typer.echo(_format_findings(findings))
 
 
-def _run_checks(tools: list) -> list[Finding]:
+def _run_checks(
+    tools: list,
+    *,
+    include_llm: bool = False,
+    llm_debug: bool = False,
+) -> list[Finding]:
     findings: list[Finding] = []
-    for check in REGISTERED_CHECKS:
+    checks = list(REGISTERED_CHECKS)
+    if include_llm:
+        from mcpaudit.checks.llm_poisoning import LLMPoisoningCheck
+
+        checks.append(LLMPoisoningCheck(debug=True if llm_debug else None))
+
+    for check in checks:
         findings.extend(check.run(tools))
     return findings
 

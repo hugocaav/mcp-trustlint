@@ -9,6 +9,7 @@ from mcpaudit.findings import Finding, Severity
 
 
 CHECK_ID = "tool_poisoning"
+SOURCE = "heuristic"
 OWASP_ID = "ASI01"
 REMEDIATION = (
     "Remove model-directed hidden instructions from tool descriptions and keep "
@@ -99,8 +100,9 @@ class ToolPoisoningCheck(Check):
                             severity=Severity.HIGH,
                             title=pattern.title,
                             description=(
-                                f"Tool description matched {pattern.name!r} "
-                                f"heuristic near: {match.group(0)!r}."
+                                f"Source: {SOURCE}. Tool description matched "
+                                f"{pattern.name!r} heuristic near: "
+                                f"{match.group(0)!r}."
                             ),
                             owasp_id=OWASP_ID,
                             remediation=REMEDIATION,
