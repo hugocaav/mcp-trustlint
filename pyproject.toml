@@ -1,0 +1,16 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mcpaudit"
+version = "0.1.0"
+description = "CLI for enumerating MCP server capabilities."
+requires-python = ">=3.11"
+dependencies = [
+    "mcp>=1.12.4",
+    "typer>=0.16.0",
+]
+
+[project.scripts]
+mcpaudit = "mcpaudit.cli:app"
