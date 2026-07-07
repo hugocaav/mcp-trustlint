@@ -6,6 +6,7 @@ from typing import Annotated
 import typer
 
 from mcpaudit.checks import Check
+from mcpaudit.checks.risky_capabilities import RiskyCapabilitiesCheck
 from mcpaudit.checks.tool_poisoning import ToolPoisoningCheck
 from mcpaudit.client import McpConnectionError, enumerate_tools, format_inventory
 from mcpaudit.findings import Finding
@@ -18,6 +19,7 @@ app = typer.Typer(
 
 REGISTERED_CHECKS: list[Check] = [
     ToolPoisoningCheck(),
+    RiskyCapabilitiesCheck(),
 ]
 
 
