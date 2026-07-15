@@ -44,7 +44,7 @@ llm = ["openai>=2.44.0,<3"]
 dev = [
     "build>=1.2.0,<2",
     "jsonschema>=4.23.0,<5",
-    "mypy>=1.14.0,<2",
+    "mypy>=1.14.0,<3",
     "pytest>=8.3.0,<9",
     "pytest-asyncio>=0.25.0,<2",
     "pytest-cov>=6.0,<8",
