@@ -317,19 +317,20 @@ def _timestamp() -> str:
 
 def _supports_ansi_color() -> bool:
     """Only emit ANSI sequences when stdout is a compatible interactive terminal."""
-    if os.getenv("NO_COLOR") is not None or not sys.stdout.isatty():
+    if os.getenv("NO_COLOR") is not None:
         return False
-    if os.name != "nt":
-        return os.getenv("TERM") != "dumb"
+    if os.getenv("FORCE_COLOR") not in {None, "", "0"}:
+        return True
+    if not sys.stdout.isatty():
+        return False
 
-    # Legacy Windows Console hosts display ANSI bytes as literal text. Known
-    # modern hosts advertise one of these environment variables.
-    return bool(
-        os.getenv("WT_SESSION")
-        or os.getenv("ANSICON")
-        or os.getenv("CONEMUANSI") == "ON"
-        or os.getenv("TERM_PROGRAM")
-    )
+    # Windows PowerShell 5.1 and some embedded ConsoleHost terminals report
+    # themselves as interactive but display ANSI bytes as literal text. Keep
+    # Windows output portable by default; users can opt in with FORCE_COLOR=1.
+    if os.name == "nt":
+        return False
+
+    return os.getenv("TERM") != "dumb"
 
 
 def _finding_sort_key(finding: Finding) -> tuple[str, int, str]:
