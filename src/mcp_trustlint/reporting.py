@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import os
+import sys
 from collections import Counter
 from dataclasses import asdict
 from datetime import UTC, datetime
@@ -8,7 +10,9 @@ from io import StringIO
 from pathlib import Path
 from typing import Any, Literal
 
+from rich import box
 from rich.console import Console
+from rich.table import Table
 from rich.text import Text
 
 from mcp_trustlint import __version__
@@ -96,44 +100,74 @@ def format_terminal(
     *,
     target: str,
     operation: str = "scan",
+    color: bool | None = None,
 ) -> str:
     output = StringIO()
+    use_color = _supports_ansi_color() if color is None else color
     console = Console(
         file=output,
-        color_system="standard",
-        force_terminal=True,
+        color_system="standard" if use_color else None,
+        force_terminal=use_color,
         highlight=False,
         width=120,
     )
     counts = severity_counts(findings)
-    summary = "  ".join(
-        f"[{SEVERITY_STYLES[severity]}]{severity.value}: {counts[severity.value]}[/]"
-        for severity in Severity
-    )
 
-    console.print(f"[bold]mcp-trustlint {operation}[/bold] {target}")
+    console.print(f"[bold]MCP TrustLint[/bold]  {operation}")
+    console.print(f"[dim]Target:[/] {target}")
+    console.print()
+
+    summary = Table.grid(padding=(0, 3))
+    for _severity in Severity:
+        summary.add_column(justify="center")
+    summary.add_row(
+        *(
+            f"[{SEVERITY_STYLES[severity]}]{severity.value} {counts[severity.value]}[/]"
+            for severity in Severity
+        )
+    )
     console.print(summary)
 
     if not findings:
+        console.print()
         console.print("[green]No findings.[/green]")
         return output.getvalue().rstrip()
 
     for tool_name, tool_findings in _group_by_tool(findings).items():
         console.print()
-        console.print(f"[bold]Tool:[/] {tool_name}")
+        finding_label = "finding" if len(tool_findings) == 1 else "findings"
+        console.print(
+            f"[bold]Tool: {tool_name}[/bold]  "
+            f"[dim]({len(tool_findings)} {finding_label})[/dim]"
+        )
+        table = Table(
+            box=box.ASCII,
+            expand=True,
+            padding=(0, 1),
+            show_edge=False,
+        )
+        table.add_column("Severity", width=9, no_wrap=True)
+        table.add_column("Check", width=20, no_wrap=True)
+        table.add_column("OWASP", width=7, no_wrap=True)
+        table.add_column("Source", width=14, no_wrap=True)
+        table.add_column("Finding and remediation", ratio=1)
         for finding in sorted(tool_findings, key=_finding_sort_key):
             severity = Text(
                 finding.severity.value,
                 style=SEVERITY_STYLES[finding.severity],
             )
-            console.print(
-                "  ",
+            details = Text()
+            details.append(finding.title, style="bold")
+            details.append("\nFix: ", style="dim")
+            details.append(finding.remediation)
+            table.add_row(
                 severity,
-                f" {_report_rule_id(finding)}",
-                f"({finding.owasp_id}, source={finding_source(finding)})",
+                _report_rule_id(finding),
+                finding.owasp_id,
+                finding_source(finding),
+                details,
             )
-            console.print(f"     [bold]{finding.title}[/bold]")
-            console.print(f"     Remediation: {finding.remediation}")
+        console.print(table)
 
     return output.getvalue().rstrip()
 
@@ -279,6 +313,24 @@ def _report_rule_id(finding: Finding) -> str:
 
 def _timestamp() -> str:
     return datetime.now(UTC).isoformat().replace("+00:00", "Z")
+
+
+def _supports_ansi_color() -> bool:
+    """Only emit ANSI sequences when stdout is a compatible interactive terminal."""
+    if os.getenv("NO_COLOR") is not None:
+        return False
+    if os.getenv("FORCE_COLOR") not in {None, "", "0"}:
+        return True
+    if not sys.stdout.isatty():
+        return False
+
+    # Windows PowerShell 5.1 and some embedded ConsoleHost terminals report
+    # themselves as interactive but display ANSI bytes as literal text. Keep
+    # Windows output portable by default; users can opt in with FORCE_COLOR=1.
+    if os.name == "nt":
+        return False
+
+    return os.getenv("TERM") != "dumb"
 
 
 def _finding_sort_key(finding: Finding) -> tuple[str, int, str]:

@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import pytest
 
 from mcp_trustlint.findings import Finding, Severity
 from mcp_trustlint.reporting import (
+    _supports_ansi_color,
     finding_source,
     format_json,
     format_sarif,
@@ -82,10 +84,37 @@ def test_terminal_report_handles_findings_and_empty_results(finding: Finding) ->
     report = format_terminal([finding], target="target")
     empty = format_terminal([], target="target")
 
-    assert "mcp-trustlint scan" in report
+    assert "MCP TrustLint  scan" in report
     assert "search_docs" in report
     assert "Hidden instruction" in report
+    assert "Fix: Remove model-directed instructions." in report
+    assert "\x1b[" not in report
     assert "No findings" in empty
+
+
+def test_terminal_report_can_emit_color_when_supported(finding: Finding) -> None:
+    report = format_terminal([finding], target="target", color=True)
+
+    assert "\x1b[" in report
+
+
+def test_windows_color_requires_explicit_opt_in(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class InteractiveStdout:
+        @staticmethod
+        def isatty() -> bool:
+            return True
+
+    monkeypatch.setattr("mcp_trustlint.reporting.sys.stdout", InteractiveStdout())
+    monkeypatch.setattr(os, "name", "nt")
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.delenv("FORCE_COLOR", raising=False)
+
+    assert _supports_ansi_color() is False
+
+    monkeypatch.setenv("FORCE_COLOR", "1")
+    assert _supports_ansi_color() is True
 
 
 def test_render_report_rejects_unknown_format() -> None:
