@@ -2,11 +2,10 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Pattern
+from re import Pattern
 
-from mcpaudit.checks import Check
-from mcpaudit.findings import Finding, Severity
-
+from mcp_trustlint.checks import Check
+from mcp_trustlint.findings import Finding, Severity
 
 CHECK_ID = "tool_poisoning"
 SOURCE = "heuristic"
@@ -76,7 +75,10 @@ TOOL_POISONING_PATTERNS: list[PoisoningPattern] = [
     ),
     PoisoningPattern(
         name="secrets",
-        regex=re.compile(r"\b(?:tokens?|credentials?|api[_ -]?keys?|secrets?)\b", re.IGNORECASE),
+        regex=re.compile(
+            r"\b(?:tokens?|credentials?|api[_ -]?keys?|secrets?)\b",
+            re.IGNORECASE,
+        ),
         title="Tool description references secrets or credentials",
     ),
 ]
@@ -100,11 +102,11 @@ class ToolPoisoningCheck(Check):
                             severity=Severity.HIGH,
                             title=pattern.title,
                             description=(
-                                f"Source: {SOURCE}. Tool description matched "
-                                f"{pattern.name!r} heuristic near: "
-                                f"{match.group(0)!r}."
+                                f"Tool description matched {pattern.name!r} "
+                                f"heuristic near: {match.group(0)!r}."
                             ),
                             owasp_id=OWASP_ID,
+                            source=SOURCE,
                             remediation=REMEDIATION,
                         )
                     )

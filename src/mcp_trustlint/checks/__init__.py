@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
-from mcpaudit.findings import Finding
+from mcp_trustlint.findings import Finding
 
 
 class Check(ABC):

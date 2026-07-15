@@ -55,10 +55,9 @@ async def enumerate_tools(target: str) -> list[ToolInventoryItem]:
 async def _enumerate_stdio_tools(target: str) -> list[ToolInventoryItem]:
     server_params = parse_stdio_target(target)
 
-    # En stdio, el cliente lanza el servidor como subproceso y el protocolo MCP
-    # viaja por stdout/stdin. stdin debe permanecer abierto durante toda la
-    # sesion: si se cierra, muchos servidores interpretan EOF como senal de que
-    # el cliente termino y apagan el proceso antes de responder a mas requests.
+    # With stdio, the client launches the server as a subprocess and MCP travels
+    # over stdout/stdin. stdin must stay open for the whole session: closing it
+    # sends EOF, which many servers interpret as the client disconnecting.
     async with stdio_client(server_params) as (read, write):
         return await _list_tools(read, write)
 
@@ -94,10 +93,9 @@ async def _enumerate_sse_tools(target: str) -> list[ToolInventoryItem]:
 
 async def _list_tools(read: Any, write: Any) -> list[ToolInventoryItem]:
     async with ClientSession(read, write) as session:
-        # initialize es el handshake MCP. Negocia la version del protocolo,
-        # anuncia las capacidades del cliente y recibe la informacion/capacidades
-        # del servidor. Despues de este intercambio, la sesion queda lista para
-        # requests normales como tools/list.
+        # initialize is the MCP handshake. It negotiates the protocol version,
+        # advertises client capabilities, and receives server information and
+        # capabilities. Normal requests such as tools/list follow the handshake.
         await session.initialize()
 
         result = await session.list_tools()

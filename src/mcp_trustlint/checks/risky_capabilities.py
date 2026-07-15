@@ -3,9 +3,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from mcpaudit.checks import Check
-from mcpaudit.findings import Finding, Severity
-
+from mcp_trustlint.checks import Check
+from mcp_trustlint.findings import Finding, Severity
 
 CHECK_ID = "risky_capabilities"
 OWASP_ID = "ASI05"
@@ -73,9 +72,13 @@ class RiskyCapabilitiesCheck(Check):
                     check_id=CHECK_ID,
                     tool_name=getattr(tool, "name", "(unknown)"),
                     severity=highest_severity,
-                    title=f"Tool exposes {highest_severity.value.lower()} risk capability signals",
+                    title=(
+                        f"Tool exposes {highest_severity.value.lower()} risk "
+                        "capability signals"
+                    ),
                     description=_format_signal_description(highest_signals),
                     owasp_id=OWASP_ID,
+                    source="heuristic",
                     remediation=REMEDIATION,
                 )
             )

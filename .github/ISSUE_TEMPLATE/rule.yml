@@ -1,0 +1,30 @@
+name: Detection rule proposal
+description: Propose a new deterministic security signal
+title: "[Rule]: "
+labels: [enhancement, detection-rule]
+body:
+  - type: input
+    id: risk
+    attributes:
+      label: Risk to detect
+      placeholder: Tool description contains invisible Unicode instructions
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Example metadata
+      description: Use synthetic examples only. Include benign counterexamples when possible.
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: Security references
+      description: Link specifications, standards, advisories, or research supporting the rule.
+  - type: textarea
+    id: remediation
+    attributes:
+      label: Suggested remediation
+    validations:
+      required: true

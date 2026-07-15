@@ -7,16 +7,15 @@ import traceback
 from dataclasses import dataclass
 from typing import Any
 
-from mcpaudit.checks import Check
-from mcpaudit.findings import Finding, Severity
-
+from mcp_trustlint.checks import Check
+from mcp_trustlint.findings import Finding, Severity
 
 CHECK_ID = "tool_poisoning"
 SOURCE = "llm-classifier"
 OWASP_ID = "ASI01"
 DEFAULT_MODEL = "gpt-5.5"
-MODEL_ENV_VAR = "MCPAUDIT_OPENAI_MODEL"
-DEBUG_ENV_VAR = "MCPAUDIT_LLM_DEBUG"
+MODEL_ENV_VAR = "MCP_TRUSTLINT_OPENAI_MODEL"
+DEBUG_ENV_VAR = "MCP_TRUSTLINT_LLM_DEBUG"
 REMEDIATION = (
     "Review and remove hidden or model-directed instructions from the tool "
     "description before exposing it to agents."
@@ -70,7 +69,7 @@ class LLMClassification:
 
 class LLMPoisoningCheck(Check):
     def __init__(self, model: str | None = None, debug: bool | None = None) -> None:
-        self.model = model or os.getenv(MODEL_ENV_VAR, DEFAULT_MODEL)
+        self.model: str = model or os.getenv(MODEL_ENV_VAR) or DEFAULT_MODEL
         self.debug = _env_flag(DEBUG_ENV_VAR) if debug is None else debug
 
     def run(self, tools: list) -> list[Finding]:
@@ -110,11 +109,12 @@ class LLMPoisoningCheck(Check):
                     severity=severity,
                     title="LLM classifier detected possible tool poisoning",
                     description=(
-                        f"Source: {SOURCE}. Category: {classification.category}. "
+                        f"Category: {classification.category}. "
                         f"Confidence: {classification.confidence:.2f}. "
                         f"Reasoning: {classification.reasoning}"
                     ),
                     owasp_id=OWASP_ID,
+                    source=SOURCE,
                     remediation=REMEDIATION,
                 )
             )
@@ -193,7 +193,8 @@ def _parse_classification(
         return None
 
     if not isinstance(data, dict):
-        _debug_log(debug, f"JSON parse error: expected object, got {type(data).__name__}")
+        actual_type = type(data).__name__
+        _debug_log(debug, f"JSON parse error: expected object, got {actual_type}")
         return None
 
     _debug_log(debug, f"parsed JSON: {json.dumps(data, sort_keys=True)}")
@@ -246,13 +247,13 @@ def _debug_log(enabled: bool, message: str) -> None:
         return
 
     for line in message.splitlines() or [""]:
-        print(f"[mcpaudit llm-debug] {line}", file=sys.stderr)
+        print(f"[mcp-trustlint llm-debug] {line}", file=sys.stderr)
 
 
 def _raw_response_text(response: Any) -> str:
     if hasattr(response, "model_dump_json"):
         try:
-            return response.model_dump_json(indent=2)
+            return str(response.model_dump_json(indent=2))
         except Exception as exc:  # noqa: BLE001 - debug helper must not fail scan.
             return f"<model_dump_json failed: {type(exc).__name__}: {exc}>"
 
