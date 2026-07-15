@@ -82,10 +82,18 @@ def test_terminal_report_handles_findings_and_empty_results(finding: Finding) ->
     report = format_terminal([finding], target="target")
     empty = format_terminal([], target="target")
 
-    assert "mcp-trustlint scan" in report
+    assert "MCP TrustLint  scan" in report
     assert "search_docs" in report
     assert "Hidden instruction" in report
+    assert "Fix: Remove model-directed instructions." in report
+    assert "\x1b[" not in report
     assert "No findings" in empty
+
+
+def test_terminal_report_can_emit_color_when_supported(finding: Finding) -> None:
+    report = format_terminal([finding], target="target", color=True)
+
+    assert "\x1b[" in report
 
 
 def test_render_report_rejects_unknown_format() -> None:
