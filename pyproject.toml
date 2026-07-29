@@ -34,7 +34,7 @@ classifiers = [
     "Topic :: Software Development :: Quality Assurance",
 ]
 dependencies = [
-    "mcp>=1.12.4,<2",
+    "mcp>=1.12.4,<3",
     "rich>=13.8.0,<15",
     "typer>=0.16.0,<1",
 ]
