@@ -40,7 +40,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-llm = ["openai>=2.44.0,<3"]
+llm = ["openai>=2.44.0,<4"]
 dev = [
     "build>=1.2.0,<2",
     "jsonschema>=4.23.0,<5",
